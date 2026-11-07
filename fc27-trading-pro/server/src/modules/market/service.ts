@@ -67,5 +67,10 @@ export async function recordObservation(userId: string, playerId: string, price:
     await prisma.trade.update({ where: { id: t.id }, data: { targetNotifiedAt: new Date() } });
     await notify(userId, 'TARGET_REACHED', 'Precio objetivo alcanzado', `${label} cotiza a ${price} (objetivo ${t.targetSellPrice}). Puedes listarlo para venta en la app oficial.`, { severity: 'success', link: '/portfolio' });
   }
+  // Seguimiento: planes no activos con seguimiento activado avisan cuando el precio entra en zona de compra.
+  const tracked = await prisma.purchasePlan.findFirst({ where: { userId, playerId, tracking: true, active: false } });
+  if (tracked && price <= tracked.maxBuyPrice) {
+    await notify(userId, 'OPPORTUNITY', 'Jugador en seguimiento en precio de compra', `${label} cotiza a ${price} (tu máximo: ${tracked.maxBuyPrice}). Activa el plan para que el motor lo evalúe.`, { link: '/purchases' });
+  }
   return obs;
 }

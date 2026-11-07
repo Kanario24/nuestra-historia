@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent: 16 185 129;
+  color-scheme: dark;
+}
+:root[data-accent='cyan'] { --accent: 6 182 212; }
+:root[data-accent='violet'] { --accent: 139 92 246; }
+:root[data-accent='amber'] { --accent: 245 158 11; }
+
+html, body { background: #07090d; color: #e6e9ef; }
+body {
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 100% -10%, rgb(var(--accent) / 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(59,130,246,0.05), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.num { font-variant-numeric: tabular-nums; }
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation: none !important; transition: none !important; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #1c2230; border-radius: 8px; border: 2px solid #07090d; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-white/[0.06] bg-ink-850/80 shadow-card backdrop-blur; }
+  .input { @apply w-full rounded-xl border border-white/10 bg-ink-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20 disabled:opacity-50; }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-slate-400; }
+  .th { @apply px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap; }
+  .td { @apply px-3 py-2.5 text-sm whitespace-nowrap; }
+  .tr { @apply border-t border-white/[0.04] transition hover:bg-white/[0.025]; }
+}
