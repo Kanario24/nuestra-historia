@@ -1,0 +1,338 @@
+// FC27 TRADING PRO — modelo de datos.
+// SQLite en desarrollo; para producción cambia provider a "postgresql" y regenera migraciones.
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("USER") // USER | ADMIN
+  status       String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+
+  settings         UserSettings?
+  eaConnection     EaConnection?
+  connectionEvents ConnectionEvent[]
+  players          Player[]
+  strategies       Strategy[]
+  purchasePlans    PurchasePlan[]
+  opportunities    Opportunity[]
+  trades           Trade[]
+  sessionConfigs   SessionConfig[]
+  sessionRuns      SessionRun[]
+  scheduled        ScheduledSession[]
+  notifications    Notification[]
+  activity         ActivityLog[]
+}
+
+model UserSettings {
+  userId             String  @id
+  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currencyLabel      String  @default("monedas")
+  compactNumbers     Boolean @default(true)
+  reducedMotion      Boolean @default(false)
+  accent             String  @default("emerald")
+  initialCapital     Int     @default(0)
+  coinAdjustment     Int     @default(0) // conciliación manual con el saldo real del juego
+  taxRate            Float   @default(0.05)
+  defaultBuyDiscount Float   @default(0.08)
+  defaultMinProfit   Int     @default(500)
+  // Presupuesto general
+  totalBudget        Int     @default(0)
+  dailyPurchaseLimit Int     @default(0)
+  reservedCapital    Int     @default(0)
+  maxPerOperation    Int     @default(0)
+  maxConcurrentOps   Int     @default(0)
+  maxPerPlayer       Int     @default(0)
+  // Seguridad / modos
+  operationMode         String  @default("MANUAL") // MANUAL | SEMI_AUTOMATIC | AUTOMATIC
+  simulationMode        Boolean @default(true)
+  emergencyStop         Boolean @default(false)
+  requireConfirmation   Boolean @default(true)
+  maxConsecutiveErrors  Int     @default(3)
+  anomalyThresholdPct   Float   @default(40)
+  duplicateWindowSec    Int     @default(60)
+  // Notificaciones (JSON: { [tipo]: { inApp: bool, discord: bool } })
+  notificationPrefs  String  @default("{}")
+  discordWebhookUrl  String?
+  platform           String  @default("PS") // PC | PS | XBOX — plataforma de referencia de precios
+  updatedAt          DateTime @updatedAt
+}
+
+model EaConnection {
+  userId       String    @id
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform     String    // PC | PS | XBOX
+  provider     String    // id del proveedor de integración
+  status       String    // NOT_CONNECTED | CONNECTED | UNAVAILABLE
+  externalId   String?
+  scopes       String    @default("[]")
+  connectedAt  DateTime?
+  lastSyncAt   DateTime?
+  updatedAt    DateTime  @updatedAt
+}
+
+model ConnectionEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String   // PLATFORM_SET | CONNECT_ATTEMPT | CONNECTED | DISCONNECTED | CLUB_IMPORT | SYNC
+  detail    String
+  success   Boolean
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Player {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  rating     Int
+  position   String
+  nation     String   @default("")
+  club       String   @default("")
+  league     String   @default("")
+  version    String   @default("")
+  imageUrl   String?
+  eaItemId   String?
+  isFavorite Boolean  @default(false)
+  inClub     Boolean  @default(false)
+  clubQty    Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  observations  PriceObservation[]
+  purchasePlans PurchasePlan[]
+  opportunities Opportunity[]
+  trades        Trade[]
+
+  @@unique([userId, name, rating, version])
+  @@index([userId, isFavorite])
+}
+
+model PriceObservation {
+  id         String   @id @default(cuid())
+  playerId   String
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  price      Int
+  platform   String
+  source     String   // MANUAL | CSV | PROVIDER:<id>
+  observedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([playerId, observedAt])
+}
+
+model Strategy {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  type            String
+  maxBuyPrice     Int      @default(0)
+  targetSellPrice Int      @default(0)
+  minProfit       Int      @default(0)
+  capital         Int      @default(0)
+  maxUnits        Int      @default(0)
+  priority        Int      @default(5)
+  active          Boolean  @default(false)
+  params          String   @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  opportunities  Opportunity[]
+  trades         Trade[]
+  sessionConfigs SessionConfig[]
+  purchasePlans  PurchasePlan[]
+}
+
+model PurchasePlan {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playerId        String
+  player          Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  strategyId      String?
+  strategy        Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  maxBuyPrice     Int
+  targetSellPrice Int
+  maxUnits        Int       @default(1)
+  budget          Int       @default(0)
+  minProfit       Int       @default(0)
+  tracking        Boolean   @default(true)
+  active          Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  opportunities Opportunity[]
+  trades        Trade[]
+
+  @@unique([userId, playerId])
+}
+
+model Opportunity {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playerId        String
+  player          Player        @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  strategyId      String?
+  strategy        Strategy?     @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  purchasePlanId  String?
+  purchasePlan    PurchasePlan? @relation(fields: [purchasePlanId], references: [id], onDelete: SetNull)
+  tradeId         String?       // para señales de venta
+  sessionRunId    String?
+  side            String        // BUY | SELL
+  price           Int
+  targetSellPrice Int
+  netProfit       Int
+  roiPct          Float
+  reason          String
+  status          String        // DETECTED | AWAITING_CONFIRMATION | CONFIRMED | DISMISSED | EXPIRED | BLOCKED
+  blockedReason   String?
+  detectedAt      DateTime      @default(now())
+  resolvedAt      DateTime?
+
+  @@index([userId, status])
+}
+
+model Trade {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playerId        String
+  player          Player        @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  strategyId      String?
+  strategy        Strategy?     @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  purchasePlanId  String?
+  purchasePlan    PurchasePlan? @relation(fields: [purchasePlanId], references: [id], onDelete: SetNull)
+  opportunityId   String?       @unique
+  buyPrice        Int
+  boughtAt        DateTime      @default(now())
+  targetSellPrice Int?
+  listPrice       Int?
+  sellPrice       Int?
+  soldAt          DateTime?
+  tax             Int?
+  netProfit       Int?
+  status          String        // BOUGHT | LISTED | SOLD | CANCELLED
+  executionMethod String        // OFFICIAL_APP_MANUAL | SIMULATION | AUTHORIZED_API
+  simulated       Boolean       @default(false)
+  notes           String?
+  targetNotifiedAt DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([userId, boughtAt])
+}
+
+model SessionConfig {
+  id                     String    @id @default(cuid())
+  userId                 String
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                   String
+  strategyId             String?
+  strategy               Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  limitsEnabled          Boolean   @default(true)
+  maxSessionMinutes      Int       @default(60)
+  queryIntervalMinSec    Float     @default(2)
+  queryIntervalMaxSec    Float     @default(4)
+  pauseEveryCycles       Int       @default(10)
+  pauseMinSec            Float     @default(60)
+  pauseMaxSec            Float     @default(120)
+  batchMinutes           Int       @default(20)
+  batchCount             Int       @default(3)
+  breakBetweenBatchesMin Int       @default(5)
+  cycleIntervalMinSec    Float     @default(30)
+  cycleIntervalMaxSec    Float     @default(60)
+  isDefault              Boolean   @default(false)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  runs      SessionRun[]
+  scheduled ScheduledSession[]
+}
+
+model SessionRun {
+  id                 String         @id @default(cuid())
+  userId             String
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  configId           String?
+  config             SessionConfig? @relation(fields: [configId], references: [id], onDelete: SetNull)
+  configSnapshot     String
+  status             String         // RUNNING | PAUSED | COMPLETED | STOPPED | ERROR
+  phase              String         @default("STARTING")
+  startedAt          DateTime       @default(now())
+  endedAt            DateTime?
+  endReason          String?
+  cycles             Int            @default(0)
+  evaluations        Int            @default(0)
+  opportunitiesFound Int            @default(0)
+  errors             Int            @default(0)
+  currentBatch       Int            @default(1)
+
+  @@index([userId, startedAt])
+}
+
+model ScheduledSession {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  configId  String
+  config    SessionConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  startAt   DateTime
+  status    String        @default("PENDING") // PENDING | STARTED | CANCELLED | SKIPPED
+  note      String?
+  createdAt DateTime      @default(now())
+
+  @@index([status, startAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  severity  String   @default("info") // info | success | warning | error
+  title     String
+  body      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  level     String   // INFO | WARN | ERROR | SECURITY
+  category  String
+  message   String
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([level, createdAt])
+}
+
+model AppConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
