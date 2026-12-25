@@ -1,11 +1,13 @@
 {
   "name": "nuestra-historia",
-  "owner": { "name": "Kanario24" },
+  "owner": {
+    "name": "Kanario24"
+  },
   "plugins": [
     {
       "name": "vfx-studio",
       "source": "./plugins/vfx-studio",
-      "description": "Animaciones y VFX estilo anime: auras en Blender, combate y cinemáticas en Roblox, y sonido sincronizado."
+      "description": "Animaciones y VFX estilo anime, cinemáticas para juegos en Unreal Engine 5, modelado 3D en Blender, combate en Roblox y sonido sincronizado."
     }
   ]
 }

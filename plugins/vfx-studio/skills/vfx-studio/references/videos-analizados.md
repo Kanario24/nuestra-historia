@@ -56,3 +56,32 @@ la cámara se acerca → **corte a NEGRO con una sola línea de luz (~1,5 s)** �
 (color opuesto al dorado) → vuelve el día, queda un resto dorado que se deshace.
 
 Lección: construir despacio, vaciar, romper con el color contrario y devolver el mundo a la normalidad.
+
+---
+# Segunda tanda: mundos, modelado y web 3D (analizados por imagen; el audio no se ha transcrito)
+
+## 6. Isla con faro (@leartestudios, ~36 s, Unreal Engine + Claude + herramienta de IA Nwiro)
+Coordenadas reales → mapa de alturas en el nivel → material automático del terreno (arena/hierba/roca según pendiente y
+altura) → PCG reparte palmeras y helechos dejando libres los caminos → agua turquesa en la orilla y azul al fondo →
+niebla, sol bajo y sombras largas → planos aéreos. Compara antes/después en pantalla partida.
+Lección: el paisaje sale de **reglas**, y la atmósfera al final lo convierte en cine. → skill `cinematicas-ue5`.
+
+## 7. Pueblo alpino (@tapedup.lab, ~31 s, Claude + Blender)
+Nueve etapas rotuladas: bloqueo → río → modelo (464.000 instancias) → color → textura → materiales → cielo → farolas → aire.
+Sin fotos, escaneos ni modelos descargados. Luz fría general, pocas ventanas cálidas, camino mojado que refleja, niebla al final.
+Lección: **la composición se decide en gris**. Versión propia por etapas: `modelado-3d-blender/scripts/ejemplos.py --model aldea`.
+
+## 8. Criaturas de bloques (@purvex3, ~43 s, Claude en el navegador)
+Bestia cósmica con cuernos dorados, tortuga con castillo, león dorado con portal, águila que vuela. Sobre una plataforma
+luminosa; cada una con reposo + ataque y botones para ver huesos y efectos.
+Lección: silueta exagerada + **una paleta por criatura** + una pieza que brilla. → `--model criatura`.
+
+## 9. Partículas que cambian de forma (@webforge6, ~23 s, web)
+Cohete → satélite → astronauta al hacer scroll, sobre negro con letras enormes.
+Técnica: muestrear N puntos en la superficie de cada modelo (mismo N), guardar dos posiciones por punto y mezclarlas en el
+shader; a mitad de camino sumar ruido para que se dispersen. Three.js `Points` + `MeshSurfaceSampler`.
+
+## 10. Web 3D continua (@web.with.ai, ~27 s, web)
+Aro de cristal → bosque verde luminoso → paneles que orbitan una columna de cristal → fondo marino → laboratorio.
+Técnica: UNA cámara sobre una curva; el scroll es el tiempo (con inercia). Las escenas están encadenadas en el espacio y la
+niebla tapa el cambio. Una paleta (azul/violeta) para todo. Ofrecer versión sin movimiento y ligera para móvil.

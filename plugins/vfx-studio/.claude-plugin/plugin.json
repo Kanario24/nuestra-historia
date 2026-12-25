@@ -1,6 +1,8 @@
 {
   "name": "vfx-studio",
-  "version": "1.0.0",
-  "description": "Animaciones y VFX estilo anime: auras en Blender, combate y cinemáticas en Roblox, y sonido sincronizado.",
-  "author": { "name": "Kanario24" }
+  "version": "1.1.0",
+  "description": "Animaciones y VFX estilo anime, cinemáticas para juegos en Unreal Engine 5, modelado 3D en Blender, combate en Roblox y sonido sincronizado.",
+  "author": {
+    "name": "Kanario24"
+  }
 }
